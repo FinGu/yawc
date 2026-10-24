@@ -8,6 +8,33 @@ void check_constraint_region(struct yawc_server *server){
 	struct wlr_pointer_constraint_v1 *constraint = server->active_constraint;
 	pixman_region32_t *region = &constraint->region;
 
+	auto toplevel = utils::get_toplevel_from_wlr_surface(constraint->surface);	
+
+	if (server->active_confine_requires_warp && toplevel) {
+		server->active_confine_requires_warp = false;
+
+		int gx, gy;
+		struct wlr_scene_tree *tree = toplevel->scene_tree;
+   		wlr_scene_node_coords(&tree->node, &gx, &gy);
+
+		double sx = server->cursor->x + gx;
+		double sy = server->cursor->y + gy;
+
+		if (!pixman_region32_contains_point(region,
+				floor(sx), floor(sy), NULL)) {
+			int nboxes;
+			pixman_box32_t *boxes = pixman_region32_rectangles(region, &nboxes);
+			if (nboxes > 0) {
+				double sx = (boxes[0].x1 + boxes[0].x2) / 2.;
+				double sy = (boxes[0].y1 + boxes[0].y2) / 2.;
+
+				wlr_cursor_warp_closest(server->cursor, NULL,
+					sx + gx,
+					sy + gx);
+			}
+		}
+	}
+
 	// A locked pointer will result in an empty region, thus disallowing all movement
 	// ^ we used to have that directly in the pointer motion, i'm not sure it's 100% correct so we're moving it here
 	if (constraint->type == WLR_POINTER_CONSTRAINT_V1_CONFINED) {
@@ -91,9 +118,20 @@ void yawc_server::constrain_cursor(struct wlr_pointer_constraint_v1 *constraint)
 
 	this->active_constraint = constraint;
 
-	if (constraint == NULL) {
+	if (constraint == nullptr) {
 		wl_list_init(&this->pointer_constraint_commit_list.link);
 		return;
+	}
+
+	this->active_confine_requires_warp = true;
+
+	//same bs from sway
+	if (pixman_region32_not_empty(&constraint->current.region)) {
+		pixman_region32_intersect(&constraint->region,
+			&constraint->surface->input_region, &constraint->current.region);
+	} else {
+		pixman_region32_copy(&constraint->region,
+			&constraint->surface->input_region);
 	}
 
 	check_constraint_region(this);
@@ -135,6 +173,7 @@ void destroy_pointer_constraint_manager(struct wl_listener *listener, void *data
 void yawc_server::create_pointer_constraint(){
 	this->active_constraint = nullptr;
 
+	this->active_confine_requires_warp = false;
 	pixman_region32_init(&this->cursor_confine);
 
 	wl_list_init(&this->pointer_constraint_commit_list.link);

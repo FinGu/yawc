@@ -256,6 +256,7 @@ public:
 	struct wlr_relative_pointer_manager_v1 *relative_pointer_manager;
 
 	pixman_region32_t cursor_confine;
+	bool active_confine_requires_warp;
 	struct wlr_pointer_constraints_v1 *pointer_constraints;
 	struct wlr_pointer_constraint_v1 *active_constraint;
 	void constrain_cursor(struct wlr_pointer_constraint_v1 *constraint);
