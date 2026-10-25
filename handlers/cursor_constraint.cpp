@@ -45,7 +45,7 @@ void check_constraint_region(struct yawc_server *server){
 
 	// A locked pointer will result in an empty region, thus disallowing all movement
 	// ^ we used to have that directly in the pointer motion, i'm not sure it's 100% correct so we're moving it here
-	if (constraint->type == WLR_POINTER_CONSTRAINT_V1_CONFINED) {
+	if (constraint->type == WLR_POINTER_CONSTRAINT_V1_CONFINED || constraint->type == WLR_POINTER_CONSTRAINT_V1_LOCKED) {
 		pixman_region32_copy(&server->cursor_confine, region);
 	} else {
 		pixman_region32_clear(&server->cursor_confine);
