@@ -211,6 +211,7 @@ struct yawc_pointer_constraint{
 	struct yawc_server *server;
 
 	struct wl_listener commit;
+	struct wl_listener set_region;
     struct wl_listener destroy;
 
 	struct wlr_pointer_constraint_v1 *wlr_constraint;

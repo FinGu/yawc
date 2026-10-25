@@ -17,11 +17,11 @@ void check_constraint_region(struct yawc_server *server){
 		struct wlr_scene_tree *tree = toplevel->scene_tree;
    		wlr_scene_node_coords(&tree->node, &gx, &gy);
 
-		double sx = server->cursor->x + gx;
-		double sy = server->cursor->y + gy;
+		double lx = server->cursor->x - gx;
+		double ly = server->cursor->y - gy;
 
 		if (!pixman_region32_contains_point(region,
-				floor(sx), floor(sy), NULL)) {
+				floor(lx), floor(ly), NULL)) {
 			int nboxes;
 			pixman_box32_t *boxes = pixman_region32_rectangles(region, &nboxes);
 			if (nboxes > 0) {
@@ -30,7 +30,15 @@ void check_constraint_region(struct yawc_server *server){
 
 				wlr_cursor_warp_closest(server->cursor, NULL,
 					sx + gx,
-					sy + gx);
+					sy + gy);
+
+				struct timespec now;
+				clock_gettime(CLOCK_MONOTONIC, &now);
+				auto time = now.tv_sec * 1000 + now.tv_nsec / 1000000;
+
+				wlr_seat_pointer_notify_enter(server->seat, constraint->surface, sx, sy);
+				wlr_seat_pointer_notify_motion(server->seat, time, sx, sy);
+				wlr_seat_pointer_notify_frame(server->seat);
 			}
 		}
 	}
@@ -73,9 +81,15 @@ void warp_to_constraint_cursor_hint(struct yawc_server *server) {
 	wlr_seat_pointer_warp(constraint->seat, sx, sy);
 }
 
+void handle_pointer_constraint_set_region(struct wl_listener *listener, void *data){
+	struct yawc_pointer_constraint* constraint = wl_container_of(listener, constraint, set_region);
+
+	constraint->server->active_confine_requires_warp = true;
+}
+
 void handle_pointer_constraint_commit(struct wl_listener *listener, void *data){
 	struct yawc_server *sv = wl_container_of(listener, sv, pointer_constraint_commit_list);
-	(void)data;
+	check_constraint_region(sv);
 }
 
 void handle_pointer_constraint_destroy(struct wl_listener *listener, void *data){
@@ -84,6 +98,7 @@ void handle_pointer_constraint_destroy(struct wl_listener *listener, void *data)
 	struct wlr_pointer_constraint_v1 *wlr_constraint = constraint->wlr_constraint;
 	struct yawc_server *server = constraint->server;
 
+	wl_list_remove(&constraint->set_region.link);
 	wl_list_remove(&constraint->destroy.link);
 
 	if (server->active_constraint == wlr_constraint) {
@@ -152,6 +167,9 @@ void handle_new_pointer_constraint(struct wl_listener *listener, void *data){
 	struct yawc_pointer_constraint *constraint = new yawc_pointer_constraint{};
 	constraint->wlr_constraint = tmp_constraint;
 	constraint->server = server;
+
+	constraint->set_region.notify = handle_pointer_constraint_set_region;
+	wl_signal_add(&tmp_constraint->events.set_region, &constraint->set_region);
 
 	constraint->destroy.notify = handle_pointer_constraint_destroy;
 	wl_signal_add(&tmp_constraint->events.destroy, &constraint->destroy);

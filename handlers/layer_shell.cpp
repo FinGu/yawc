@@ -103,7 +103,8 @@ void lpopup_handle_new_popup(struct wl_listener *listener, void *data) {
     struct yawc_layer_popup *layer_popup = wl_container_of(listener, layer_popup, new_popup);
     struct wlr_xdg_popup *wlr_popup = reinterpret_cast<struct wlr_xdg_popup*>(data);
 
-    create_layer_popup(wlr_popup, layer_popup->toplevel, layer_popup->scene);
+    create_layer_popup(wlr_popup, layer_popup->toplevel, layer_popup->scene);;
+
 }
 
 void arrange_surface(struct yawc_output *output, const struct wlr_box *full_area,

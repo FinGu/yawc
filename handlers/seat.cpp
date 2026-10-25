@@ -26,8 +26,10 @@ void handle_focus_change(struct wl_listener* listener, void* data){
 		old_toplevel->activate(false);
 	}
 
+	struct wlr_pointer_constraint_v1 *req = nullptr;
+
 	if(new_toplevel){
-		server->constrain_cursor(nullptr);
+		server->focused_toplevel = new_toplevel;
 
 		if(new_toplevel->scene_tree){
 			wlr_scene_node_raise_to_top(&new_toplevel->scene_tree->node);
@@ -39,13 +41,11 @@ void handle_focus_change(struct wl_listener* listener, void* data){
 
 		new_toplevel->activate(true);
 
-		struct wlr_pointer_constraint_v1 *req = wlr_pointer_constraints_v1_constraint_for_surface(
-        	server->pointer_constraints, new_surface, server->seat);
-
-    	server->constrain_cursor(req);
-
-		server->focused_toplevel = new_toplevel;
+		req = wlr_pointer_constraints_v1_constraint_for_surface(
+        		server->pointer_constraints, new_surface, server->seat);
 	}
+
+    server->constrain_cursor(req);
 }
 
 void handle_pointer_focus_change(struct wl_listener* listener, void* data){
@@ -53,9 +53,9 @@ void handle_pointer_focus_change(struct wl_listener* listener, void* data){
 
     struct wlr_seat_pointer_focus_change_event* event = reinterpret_cast<struct wlr_seat_pointer_focus_change_event*>(data);
 
-    if (event->new_surface == NULL) {
+    if (event->new_surface == nullptr) {
         wlr_cursor_set_xcursor(server->cursor, server->cursor_mgr, "default");
-    }
+    } 
 }
 
 void handle_seat_request_cursor(struct wl_listener* listener, void* data){
