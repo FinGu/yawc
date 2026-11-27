@@ -57,10 +57,19 @@ int main(int argc, char **argv){
     if(custom_config_path){
         cfg.load(custom_config_path);
     } else{
-        char *home = getenv("XDG_CONFIG_HOME");
+		const char *home = getenv("HOME");
+        const char *config = getenv("XDG_CONFIG_HOME");
+		std::string path;
 
-        std::string path = home ? home : "~/.config";
-
+		if(config){
+			path = config;
+		} else {
+			if(home){
+				path = std::string(home);
+			}
+			path += "/.config";
+		} 
+		
         if(!cfg.load(path + "/yawc.toml")){
             cfg.load("/etc/yawc/yawc.toml"); 
         }
