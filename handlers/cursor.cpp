@@ -122,13 +122,16 @@ void handle_cursor_button(struct wl_listener* listener,
     
 	bool event_passed_back = false;
 
-    if(server->wm.handle && server->wm.callbacks.on_pointer_button){
-        wm_pointer_event_t out_event = wm_create_pointer_event(server, cur_mouse_op, event->button, utils::pointer_pressed(event)); 
+	if(!server->wm.handle || !server->wm.callbacks.on_pointer_button){
+		wlr_seat_pointer_notify_button(server->seat, event->time_msec, event->button, event->state);
+		return;
+	}
 
-        event_passed_back = server->wm.callbacks.on_pointer_button(&out_event);
+    wm_pointer_event_t out_event = wm_create_pointer_event(server, cur_mouse_op, event->button, utils::pointer_pressed(event)); 
 
-        wm_destroy_pointer_event(&out_event);
-    }
+    event_passed_back = server->wm.callbacks.on_pointer_button(&out_event);
+
+    wm_destroy_pointer_event(&out_event);
 
 	if(event_passed_back || event->state == WL_POINTER_BUTTON_STATE_RELEASED){
 		wlr_seat_pointer_notify_button(server->seat, event->time_msec, event->button, event->state);
