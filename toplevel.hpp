@@ -32,6 +32,7 @@ struct yawc_toplevel {
     uint64_t id;
 
     struct yawc_toplevel_geometry last_geo;
+	struct yawc_toplevel_geometry notified_geo;
 
     bool hidden : 1;
     bool maximized : 1;

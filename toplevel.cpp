@@ -49,12 +49,12 @@ void yawc_toplevel::send_geometry_update(){
     struct wlr_box geo = this->xdg_toplevel->base->geometry;
     wlr_scene_node_coords(&this->scene_tree->node, &geo.x, &geo.y);
 
-    auto *last_geo = &this->last_geo;
+    auto *notified_geo = &this->notified_geo;
 
-    if(last_geo->height != geo.height 
-            || last_geo->width != geo.width
-            || last_geo->x != geo.x
-            || last_geo->y != geo.y){
+    if(notified_geo->height != geo.height 
+            || notified_geo->width != geo.width
+            || notified_geo->x != geo.x
+            || notified_geo->y != geo.y){
 
 	    if(this->mapped && this->foreign_on_output_handler) {
             wlr_scene_node_lower_to_bottom(&this->foreign_on_output_handler->node);
@@ -65,7 +65,7 @@ void yawc_toplevel::send_geometry_update(){
         if(server->wm.handle && server->wm.callbacks.on_geometry){
             wm_toplevel wm_tl {this};
 
-            wm_box_t last_box {last_geo->x, last_geo->y, last_geo->width, last_geo->height};
+            wm_box_t last_box {notified_geo->x, notified_geo->y, notified_geo->width, notified_geo->height};
             wm_box_t cur_box {geo.x, geo.y, geo.width, geo.height};
 
             server->wm.callbacks.on_geometry(&wm_tl, last_box, cur_box);
@@ -74,6 +74,8 @@ void yawc_toplevel::send_geometry_update(){
         if(!this->maximized && !this->fullscreen){
             this->save_state();
         }
+
+		*notified_geo = {geo.x, geo.y, geo.width, geo.height};
     }
 }
 
@@ -486,6 +488,7 @@ yawc_toplevel *create_toplevel_xdg(yawc_server *server, struct wlr_xdg_toplevel 
     
     toplevel->wm_state = nullptr;
     toplevel->last_geo = {0};
+	toplevel->notified_geo = {0};
 
     toplevel->setup_foreign_output_handler();
 
